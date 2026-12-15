@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Дневник 5Б</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Arial, sans-serif; -webkit-tap-highlight-color: transparent; }
+  body { min-height: 100vh; background: #0b0d12; display: flex; justify-content: center; align-items: stretch; padding: 12px; }
+  .widget { width: 100%; max-width: 480px; min-height: calc(100vh - 24px); border-radius: 28px; overflow: hidden; background: linear-gradient(160deg, #1c1c1e 0%, #101012 100%); box-shadow: 0 16px 50px rgba(0,0,0,.8); color: #f5f0e8; border: 1px solid rgba(255,255,255,.07); display: flex; flex-direction: column; }
+  .top { padding: 22px 20px 18px; }
+  .day { font-size: 13px; letter-spacing: 1.2px; opacity: .55; text-transform: uppercase; margin-bottom: 14px; }
+  .label { font-size: 13px; letter-spacing: 1.5px; opacity: .7; text-transform: uppercase; margin-bottom: 16px; }
+  .current-row { display: flex; align-items: center; gap: 16px; margin-bottom: 18px; }
+  .icon-box { width: 74px; height: 74px; border-radius: 20px; background: rgba(255,255,255,.08); display: flex; align-items: center; justify-content: center; font-size: 38px; flex-shrink: 0; border: 1px solid rgba(255,255,255,.08); }
+  .subject-info h2 { font-size: 28px; font-weight: 700; line-height: 1.05; margin-bottom: 8px; color: #fff; }
+  .lesson-badge { display: inline-block; background: rgba(255,255,255,.12); padding: 5px 14px; border-radius: 12px; font-size: 15px; font-weight: 600; color: #ffd7a1; }
+  .time { font-size: 44px; font-weight: 800; letter-spacing: 1px; margin-bottom: 12px; color: #fff; }
+  .progress-row { display: flex; align-items: center; gap: 12px; margin-bottom: 4px; }
+  .progress-bar { flex: 1; height: 9px; background: rgba(255,255,255,.12); border-radius: 10px; overflow: hidden; }
+  .progress-fill { height: 100%; width: 100%; background: #2ecc40; border-radius: 10px; transition: width .4s ease; }
+  .percent { font-size: 17px; font-weight: 700; min-width: 52px; text-align: right; color: #fff; }
+  .right { flex: 1; background: rgba(0,0,0,.38); padding: 22px 20px 26px; position: relative; border-top: 1px solid rgba(255,255,255,.05); display: flex; flex-direction: column; overflow: hidden; }
+  .refresh-btn { position: absolute; top: 16px; right: 16px; width: 48px; height: 48px; border-radius: 50%; background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.12); color: #fff; font-size: 22px; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: transform .3s, background .2s; }
+  .refresh-btn:active { background: rgba(255,255,255,.2); }
+  .refresh-btn.spin { transform: rotate(360deg); }
+  .right .label { margin-bottom: 14px; }
+  .next-list { display: flex; flex-direction: column; gap: 16px; overflow-y: auto; padding-right: 4px; -webkit-overflow-scrolling: touch; }
+  .next-item { display: flex; gap: 12px; align-items: flex-start; }
+  .next-item .emoji { font-size: 26px; line-height: 1; margin-top: 2px; }
+  .next-item .name { font-size: 19px; font-weight: 700; margin-bottom: 3px; color: #fff; }
+  .next-item .meta { font-size: 14px; opacity: .75; color: #e8e0d5; }
+</style>
+</head>
+<body>
+<div class="widget">
+  <div class="top">
+    <div class="day" id="day-label"></div>
+    <div class="label">Следующий урок</div>
+    <div class="current-row">
+      <div class="icon-box" id="cur-emoji">⏳</div>
+      <div class="subject-info">
+        <h2 id="cur-name">—</h2>
+        <span class="lesson-badge" id="cur-num">—</span>
+      </div>
+    </div>
+    <div class="time" id="cur-time">—</div>
+    <div class="progress-row">
+      <div class="progress-bar"><div class="progress-fill" id="progress-fill"></div></div>
+      <div class="percent" id="percent">0%</div>
+    </div>
+  </div>
+  <div class="right">
+    <button class="refresh-btn" id="refresh-btn">⟳</button>
+    <div class="label">Дальше</div>
+    <div class="next-list" id="next-list"></div>
+  </div>
+</div>
+<script>
+const timings = [["08:00","08:45"],["08:55","09:40"],["09:50","10:35"],["10:55","11:40"],["12:00","12:45"],["12:55","13:40"],["13:50","14:35"]];
+const scheduleByDay = {
+  1:[{emoji:"💬",name:"«Разговоры о важном»"},{emoji:"➗",name:"Математика"},{emoji:"📖",name:"Русский язык"},{emoji:"💻",name:"Компьютерный спорт"},{emoji:"🇬🇧",name:"Английский язык"},{emoji:"📚",name:"Литература"}],
+  2:[{emoji:"🧪",name:"Естествознание"},{emoji:"📖",name:"Русский язык"},{emoji:"📚",name:"Литература"},{emoji:"📜",name:"История"},{emoji:"🎵",name:"Музыка"},{emoji:"📖",name:"Русский язык"}],
+  3:[{emoji:"📚",name:"Литература"},{emoji:"⚽",name:"Физкультура"},{emoji:"⚽",name:"Физкультура"},{emoji:"📖",name:"Русский язык"},{emoji:"➗",name:"Математика"},{emoji:"➗",name:"Математика"}],
+  4:[{emoji:"🎨",name:"ИЗО"},{emoji:"📜",name:"История"},{emoji:"🇬🇧",name:"Английский язык"},{emoji:"🌍",name:"География"},{emoji:"➗",name:"Математика"},{emoji:"➗",name:"Математика"},{emoji:"🧩",name:"«Функциональная грамотность»"}],
+  5:[{emoji:"🧬",name:"Биология"},{emoji:"🧰",name:"Труд (технология)"},{emoji:"🧰",name:"Труд (технология)"},{emoji:"📜",name:"История"},{emoji:"📖",name:"Русский язык"},{emoji:"🧩",name:"Семьеведение"}]
+};
+function toMin(t){const[h,m]=t.split(":").map(Number);return h*60+m;}
+function getTodaySchedule(){const d=new Date().getDay();if(d===0||d===6)return null;return scheduleByDay[d]||null;}
+function getLessonTimes(){const t=getTodaySchedule();if(!t)return[];return t.map((item,i)=>({...item,start:timings[i][0],end:timings[i][1],num:i+1}));}
+function render(){
+  const now=new Date();
+  const dayNames=["Воскресенье","Понедельник","Вторник","Среда","Четверг","Пятница","Суббота"];
+  const monthNames=["января","февраля","марта","апреля","мая","июня","июля","августа","сентября","октября","ноября","декабря"];
+  document.getElementById("day-label").textContent=`${dayNames[now.getDay()]}, ${now.getDate()} ${monthNames[now.getMonth()]}`;
+  const lessons=getLessonTimes();
+  const curEmoji=document.getElementById("cur-emoji"),curName=document.getElementById("cur-name"),curNum=document.getElementById("cur-num"),curTime=document.getElementById("cur-time"),fill=document.getElementById("progress-fill"),pct=document.getElementById("percent"),nextList=document.getElementById("next-list");
+  nextList.innerHTML="";
+  if(!lessons.length){curEmoji.textContent="🏖️";curName.textContent="Выходной";curNum.textContent="Уроков нет";curTime.textContent="—";fill.style.width="0%";pct.textContent="0%";nextList.innerHTML='<div class="meta">Отдыхайте 🎉</div>';return;}
+  const nowMin=now.getHours()*60+now.getMinutes();
+  let curIndex=-1,isOngoing=false,progress=0;
+  for(let i=0;i<lessons.length;i++){const s=toMin(lessons[i].start),e=toMin(lessons[i].end);if(nowMin>=s&&nowMin<=e){curIndex=i;isOngoing=true;progress=((nowMin-s)/(e-s))*100;break;}}
+  if(curIndex===-1){for(let i=0;i<lessons.length;i++){if(nowMin<toMin(lessons[i].start)){curIndex=i;isOngoing=false;progress=100;break;}}}
+  if(curIndex===-1){curIndex=lessons.length-1;isOngoing=false;progress=100;}
+  const cur=lessons[curIndex];
+  curEmoji.textContent=cur.emoji;curName.textContent=cur.name;curNum.textContent=`${cur.num}-й урок`;curTime.textContent=`${cur.start} – ${cur.end}`;
+  const p=Math.round(progress);fill.style.width=p+"%";pct.textContent=p+"%";fill.style.background=isOngoing?"#2ecc40":"#7f7f7f";
+  for(let i=curIndex+1;i<lessons.length;i++){const item=lessons[i];const div=document.createElement("div");div.className="next-item";div.innerHTML=`<div class="emoji">${item.emoji}</div><div><div class="name">${item.name}</div><div class="meta">${item.start} • ${item.num}-й урок</div></div>`;nextList.appendChild(div);}
+  if(!nextList.children.length)nextList.innerHTML='<div class="meta">Уроков больше нет 🎉</div>';
+}
+document.getElementById("refresh-btn").addEventListener("click",(e)=>{e.currentTarget.classList.add("spin");render();setTimeout(()=>e.currentTarget.classList.remove("spin"),400);});
+render();
+setInterval(render,60000);
+</script>
+</body>
+</html>
